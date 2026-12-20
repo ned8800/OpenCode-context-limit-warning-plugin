@@ -66,7 +66,6 @@ OpenCode автоматически сканирует эту папку, поэ
 Выполните в любом проекте, например в `/tmp`:
 
 ```sh
-cd /tmp
 opencode plugin list
 ```
 
@@ -145,8 +144,6 @@ opencode
 ~/.config/opencode/cli.json
 ```
 
-Если в нём уже есть настройки (`tabs`, `keybinds`, `session` и т.д.), не заменяйте файл целиком — просто добавьте в него top-level поле `plugins`.
-
 ### Шаг 2. Добавьте плагин с `threshold: 0.9`
 
 Добавьте в `~/.config/opencode/cli.json`:
@@ -162,7 +159,7 @@ opencode
 ]
 ```
 
-Если `cli.json` создаётся с нуля, он может выглядеть так:
+Если `cli.json` создаётся с нуля, то его содержание должно быть таким:
 
 ```json
 {
@@ -182,8 +179,10 @@ opencode
 
 ```text
 {
-  "$schema": "...",
-  ... существующие настройки (tabs, keybinds, session) без изменений ...
+  "$schema": "...", 
+  "something": {
+    ... существующие настройки (tabs, keybinds, session) без изменений ...
+  }, # запятая перед "plugins" обязательна
   "plugins": [
     {
       "package": "./plugins/context-limit-warning",
@@ -194,8 +193,6 @@ opencode
   ]
 }
 ```
-
-Не забудьте запятую после предыдущего поля перед `"plugins"`, если `plugins` добавляется не первым полем.
 
 Путь `./plugins/context-limit-warning` указывается относительно `cli.json`, то есть ведёт в `~/.config/opencode/plugins/context-limit-warning`.
 
@@ -212,6 +209,7 @@ python3 -m json.tool ~/.config/opencode/cli.json > /dev/null && echo OK
 В TUI выполните:
 
 ```text
+opencode
 /reload
 ```
 
@@ -293,5 +291,8 @@ python3 -m json.tool ~/.config/opencode/opencode.json > /dev/null && echo OK
 ```sh
 rm -rf ~/.config/opencode/plugins/context-limit-warning
 ```
+
+И удалить строки подключение в cli.jsom и config.json.
+
 
 После этого выполните `/reload` в TUI или перезапустите OpenCode. Настройка `compaction.auto: false` в конфиге при этом останется.
