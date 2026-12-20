@@ -1,0 +1,211 @@
+import { Show } from "solid-js"
+import { Plugin } from "@opencode/plugin/tui"
+
+const DEFAULT_THRESHOLD = 0.85
+
+function resolveThreshold(value: unknown): number {
+  const threshold = typeof value === "number" ? value : DEFAULT_THRESHOLD
+  return Number.isFinite(threshold) && threshold > 0 && threshold <= 1
+    ? threshold
+    : DEFAULT_THRESHOLD
+}
+
+export default Plugin.define({
+  id: "context-limit-warning.tui",
+  setup(context) {
+    const threshold = resolveThreshold(context.options?.threshold)
+
+    const [state, update] = context.storage.memory("warning", {
+      initial: { visible: false, message: "" },
+    })
+
+    const dismiss = () =>
+      update((draft) => {
+        draft.visible = false
+      })
+
+    const show = (message: string) =>
+      update((draft) => {
+        draft.message = message
+        draft.visible = true
+      })
+
+    let disposed = false
+    const inFlight = new Set<string>()
+
+    async function check(sessionID: string) {
+      if (disposed || inFlight.has(sessionID)) return
+
+      // Do not warn for child/subagent sessions.
+      if (context.data.session.get(sessionID)?.parentID) return
+
+      inFlight.add(sessionID)
+
+      try {
+        const result = await context.client.experimental.session.contextUsage({
+          sessionID,
+        })
+        // contextUsage() returns SessionContextUsage.Info directly.
+        const usage =
+          result && "data" in result
+            ? (result as unknown as { data: typeof result }).data
+            : result
+        if (!usage) return
+
+        const limit = usage.window.limit
+        if (!limit) return
+
+        const used = usage.estimatedTotal
+        const ratio = used / limit
+
+        if (ratio < threshold) return
+
+        const percent = ratio * 100
+        const left = Math.max(0, limit - used)
+
+        const thresholdPercent = Math.round(threshold * 100)
+
+        show(
+          `Порог: ${thresholdPercent}%. ` +
+            `Использовано ${percent.toFixed(1)}% ` +
+            `(${used.toLocaleString()} / ${limit.toLocaleString()} токенов). ` +
+            `Свободно ~${left.toLocaleString()} токенов. ` +
+            `Запустите /compact или начните новую сессию.`,
+        )
+      } catch {
+        // Ignore transient errors while reading context usage.
+      } finally {
+        inFlight.delete(sessionID)
+      }
+    }
+
+    const offEvent = context.data.on("session.execution.succeeded", (event) => {
+      void check(event.data.sessionID)
+    })
+
+    // Esc closes the warning only while it is visible.
+    context.keymap.layer(() => ({
+      mode: "global",
+      priority: 100,
+      commands: [
+        {
+          id: "context-limit-warning.dismiss",
+          title: "Dismiss context warning",
+          bind: "escape",
+          enabled: () => state.visible,
+          run: dismiss,
+        },
+      ],
+      bindings: state.visible ? ["context-limit-warning.dismiss"] : [],
+    }))
+
+    // /context-limit shows the active threshold and current session usage.
+    context.keymap.layer(() => ({
+      mode: "global",
+      priority: 10,
+      commands: [
+        {
+          id: "context-limit-warning.status",
+          title: "Context limit warning: show status",
+          slash: { name: "context-limit" },
+          run: async () => {
+            const thresholdText = `${Math.round(threshold * 100)}%`
+            const route = context.ui.router.current()
+            const sessionID = route?.type === "session" ? route.sessionID : undefined
+
+            if (!sessionID) {
+              context.ui.toast.show({
+                title: "Context limit warning",
+                message: `Активный порог: ${thresholdText}. Откройте сессию, чтобы проверить её контекст.`,
+                variant: "info",
+                duration: 10000,
+              })
+              return
+            }
+
+            try {
+              const result = await context.client.experimental.session.contextUsage({
+                sessionID,
+              })
+              const usage =
+                result && "data" in result
+                  ? (result as unknown as { data: typeof result }).data
+                  : result
+              const limit = usage?.window.limit
+
+              if (!usage || !limit) {
+                context.ui.toast.show({
+                  title: "Context limit warning",
+                  message: `Активный порог: ${thresholdText}. Не удалось определить лимит контекста модели.`,
+                  variant: "warning",
+                  duration: 10000,
+                })
+                return
+              }
+
+              const percent = (usage.estimatedTotal / limit) * 100
+              context.ui.toast.show({
+                title: "Context limit warning",
+                message:
+                  `Активный порог: ${thresholdText}. ` +
+                  `Использовано: ${percent.toFixed(1)}% ` +
+                  `(${usage.estimatedTotal.toLocaleString()} / ${limit.toLocaleString()} токенов).`,
+                variant: percent >= threshold * 100 ? "warning" : "info",
+                duration: 10000,
+              })
+            } catch (error) {
+              context.ui.toast.show({
+                title: "Context limit warning",
+                message: `Не удалось получить контекст сессии: ${String(error)}`,
+                variant: "error",
+                duration: 10000,
+              })
+            }
+          },
+        },
+      ],
+    }))
+
+    const offSlot = context.ui.slot({
+      append: "app",
+      render: () => (
+        <Show when={state.visible}>
+          <box
+            position="absolute"
+            top={1}
+            right={2}
+            zIndex={2600}
+            maxWidth={60}
+            border
+            borderColor={context.theme.text.feedback.warning.base}
+            backgroundColor={context.theme.background.raised.high}
+            paddingLeft={2}
+            paddingRight={2}
+            paddingTop={1}
+            paddingBottom={1}
+          >
+            <box flexDirection="row" width="100%" marginBottom={1}>
+              <text fg={context.theme.text.base}>
+                Контекст сессии почти заполнен
+              </text>
+              <box flexGrow={1} />
+              <text fg={context.theme.text.muted} onMouseUp={dismiss}>
+                ✕
+              </text>
+            </box>
+
+            <text fg={context.theme.text.base} wrapMode="word">
+              {state.message}
+            </text>
+          </box>
+        </Show>
+      ),
+    })
+
+    return () => {
+      disposed = true
+      offEvent()
+      offSlot?.()
+    }
+  },
+})
