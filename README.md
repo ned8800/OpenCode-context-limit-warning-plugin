@@ -22,38 +22,21 @@ context_limit_warning_plugin/
 └── README.md
 ```
 
-## Установка на текущую машину
+## Установка
 
-Исходная папка плагина:
+Инструкция подходит для машины со стандартным OpenCode, у которого глобальный конфиг находится в `~/.config/opencode`.
 
-```text
-<path-to-directory>/context_limit_warning_plugin/
-```
+### Шаг 1. Скопируйте плагин в глобальную папку плагинов OpenCode
 
-### Шаг 1. Проверьте исходные файлы
-
-```sh
-ls -la "<path-to-directory>/context_limit_warning_plugin"
-```
-
-Должны быть файлы:
-
-```text
-index.ts
-package.json
-README.md
-tui.tsx
-```
-
-### Шаг 2. Скопируйте плагин в глобальную папку плагинов OpenCode
-
-Создайте папку `~/.config/opencode/plugins`, если её ещё нет, и скопируйте туда плагин под именем `context-limit-warning`:
+Создайте папку `~/.config/opencode/plugins`, если её ещё нет, и скопируйте туда папку плагина под именем `context-limit-warning`:
 
 ```sh
 mkdir -p ~/.config/opencode/plugins
-cp -a "<path-to-directory>/context_limit_warning_plugin" \
+cp -a /path/to/context_limit_warning_plugin \
   ~/.config/opencode/plugins/context-limit-warning
 ```
+
+Замените `/path/to/context_limit_warning_plugin` на фактический путь к папке плагина.
 
 Проверьте, что получилось:
 
@@ -78,7 +61,7 @@ tui.tsx
 
 OpenCode автоматически сканирует эту папку, поэтому прописывать плагин в `opencode.json` / `opencode.jsonc` не обязательно.
 
-### Шаг 3. Проверьте, что OpenCode видит плагин
+### Шаг 2. Проверьте, что OpenCode видит плагин
 
 Выполните в любом проекте, например в `/tmp`:
 
@@ -87,16 +70,16 @@ cd /tmp
 opencode plugin list
 ```
 
-В списке должна появиться строка с `local` и путём примерно таким:
+В списке должна появиться строка с `local` и путём к установленному плагину:
 
 ```text
 ID  VERSION  SOURCE
--   local    /<path-to-directory>/context_limit_warning_plugin
+-   local    /home/USER/.config/opencode/plugins/context-limit-warning
 ```
 
 Если список пустой — плагин не найден, проверьте путь и наличие `package.json`.
 
-### Шаг 4. Перезагрузите интерфейс OpenCode
+### Шаг 3. Перезагрузите интерфейс OpenCode
 
 Если TUI уже открыт, выполните внутри него:
 
@@ -112,9 +95,9 @@ opencode
 
 Также можно открыть список плагинов в TUI командой `/plugins` и убедиться, что там есть `context-limit-warning`.
 
-### Шаг 5. Проверьте настройку отключения автокомпакшена
+### Шаг 4. (Опционально) Отключите автоматический компакшен
 
-Плагин только предупреждает, но сам компакшен не отключает. В конфиге OpenCode должно быть:
+Плагин только предупреждает, но сам компакшен не отключает. Если нужно, чтобы OpenCode не сжимал контекст автоматически, добавьте в `~/.config/opencode/opencode.json` или `~/.config/opencode/opencode.jsonc` (используйте тот файл, который есть у вас):
 
 ```json
 "compaction": {
@@ -122,21 +105,7 @@ opencode
 }
 ```
 
-Проверить можно так:
-
-```sh
-python3 - <<'PY'
-import json
-d = json.load(open('$HOME/.config/opencode/opencode.json'))
-print(d.get('compaction'))
-PY
-```
-
-Ожидаемый вывод:
-
-```text
-{'auto': False}
-```
+Не заменяйте весь файл конфигурации — добавьте поле `compaction` в существующий JSON, сохранив остальные настройки.
 
 ## Как проверить, что предупреждение работает
 
@@ -146,78 +115,21 @@ PY
    opencode
    ```
 
-2. Поработайте в сессии, пока заполнение контекста не достигнет 85%.
+2. Поработайте в сессии, пока заполнение контекста не достигнет порога (по умолчанию 85%).
 3. После завершения ответа LLM в правом верхнем углу должно появиться постоянное предупреждение:
 
    ```text
    Контекст сессии почти заполнен
-   Использовано ...% (... / ... токенов)...
+   Порог: 85%. Использовано ...% (... / ... токенов)...
    ```
 
 4. Закрыть его можно:
    - клавишей `Esc`;
    - кликом по `✕`.
 
-5. Если после закрытия отправить ещё один запрос и контекст всё ещё ≥ 85%, предупреждение появится снова после ответа.
+5. Если после закрытия отправить ещё один запрос и контекст всё ещё выше порога, предупреждение появится снова после ответа.
 
 Плагин работает в интерактивном TUI (`opencode`), а не в `opencode run`.
-
-## Установка на другую машину
-
-Скопируйте папку `context_limit_warning_plugin` на другую машину, например в:
-
-```text
-/path/to/context_limit_warning_plugin
-```
-
-Затем выполните:
-
-```sh
-mkdir -p ~/.config/opencode/plugins
-cp -a /path/to/context_limit_warning_plugin \
-  ~/.config/opencode/plugins/context-limit-warning
-cd /tmp
-opencode plugin list
-```
-
-После этого запустите `opencode` и при необходимости выполните `/reload`.
-
-## Формат конфигурации на текущей машине
-
-На этой машине используется обычный JSON-файл:
-
-```text
-~/.config/opencode/opencode.json -> ./config.json
-```
-
-То есть OpenCode читает `~/.config/opencode/opencode.json`, который является симлинком на `~/.config/opencode/config.json`. Внутри — обычный JSON без комментариев, поэтому расширение `.json`, а не `.jsonc`.
-
-`opencode.jsonc` в примерах ниже — это общий вариант из документации OpenCode. OpenCode поддерживает оба файла: `opencode.json` и `opencode.jsonc` (JSONC нужен для комментариев и висячих запятых). На текущей машине редактируйте именно `~/.config/opencode/opencode.json` / `config.json`, сохраняя остальные настройки.
-
-## Альтернативный способ: явное подключение через конфиг
-
-Если не хочется копировать плагин в `~/.config/opencode/plugins/`, его можно подключить явно.
-
-Скопируйте папку, например, в `~/.config/opencode/plugins/context-limit-warning`, затем добавьте в `~/.config/opencode/opencode.json` (или `opencode.jsonc`, если используется он) поле `plugins`:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "provider": { "...": "..." },
-  "compaction": { "auto": false },
-  "plugins": ["./plugins/context-limit-warning"]
-}
-```
-
-В примере `"provider": { "...": "..." }` означает: оставьте существующий блок `provider` без изменений. Не заменяйте весь файл этим примером.
-
-Путь указывается относительно файла конфигурации. Для глобального конфига `~/.config/opencode/opencode.json` это `~/.config/opencode/plugins/context-limit-warning`.
-
-После редактирования можно проверить, что JSON валиден:
-
-```sh
-python3 -m json.tool ~/.config/opencode/opencode.json > /dev/null && echo OK
-```
 
 ## Как изменить порог 85% (пример для 90%)
 
@@ -323,6 +235,31 @@ python3 -m json.tool ~/.config/opencode/cli.json > /dev/null && echo OK
 
 Если `/context-limit` показывает `85%`, значит `threshold` из `cli.json` не подхватился: проверьте, что запись находится именно в `cli.json`, путь правильный, и выполнен `/reload`.
 
+## Альтернативный способ: явное подключение через конфиг
+
+Если не хочется полагаться на автоподключение из `~/.config/opencode/plugins/`, плагин можно подключить явно.
+
+Скопируйте папку, например, в `~/.config/opencode/plugins/context-limit-warning`, затем добавьте в `~/.config/opencode/opencode.json` или `opencode.jsonc` поле `plugins`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["./plugins/context-limit-warning"]
+}
+```
+
+Не заменяйте весь файл этим примером — добавьте поле `plugins` в существующий конфиг, сохранив остальные настройки.
+
+Путь указывается относительно файла конфигурации. Для глобального конфига `~/.config/opencode/opencode.json` это `~/.config/opencode/plugins/context-limit-warning`.
+
+После редактирования можно проверить, что JSON валиден:
+
+```sh
+python3 -m json.tool ~/.config/opencode/opencode.json > /dev/null && echo OK
+```
+
+Если у вас используется `opencode.jsonc`, проверьте соответствующий файл.
+
 ## Если что-то не работает
 
 - Проверьте, что файлы лежат именно так:
@@ -349,6 +286,7 @@ python3 -m json.tool ~/.config/opencode/cli.json > /dev/null && echo OK
 - Убедитесь, что запущен именно интерактивный TUI `opencode`, а не `opencode run`.
 - Убедитесь, что у выбранной модели известен лимит контекста (`limit.context` / `limit.input`); без него плагин не сможет посчитать процент заполнения.
 - Если предупреждение не появляется, проверьте фактическое заполнение контекста в футере TUI (`% ctx`) или командой `/status`.
+- Проверьте активный порог командой `/context-limit` в TUI.
 
 ## Как удалить плагин
 
