@@ -32,11 +32,12 @@ context_limit_warning_plugin/
 
 ```sh
 mkdir -p ~/.config/opencode/plugins
-cp -a /path/to/context_limit_warning_plugin \
-  ~/.config/opencode/plugins/context-limit-warning
 ```
 
-Замените `/path/to/context_limit_warning_plugin` на фактический путь к папке плагина.
+```sh
+git clone https://github.com/ned8800/OpenCode-context-limit-warning-plugin.git && cd OpenCode-context-limit-warning-plugin/
+cp -a ./context_limit_warning_plugin ~/.config/opencode/plugins/context-limit-warning
+```
 
 Проверьте, что получилось:
 
@@ -76,8 +77,6 @@ ID  VERSION  SOURCE
 -   local    /home/USER/.config/opencode/plugins/context-limit-warning
 ```
 
-Если список пустой — плагин не найден, проверьте путь и наличие `package.json`.
-
 ### Шаг 3. Перезагрузите интерфейс OpenCode
 
 Если TUI уже открыт, выполните внутри него:
@@ -99,6 +98,7 @@ opencode
 Плагин только предупреждает, но сам компакшен не отключает. Если нужно, чтобы OpenCode не сжимал контекст автоматически, добавьте в `~/.config/opencode/opencode.json` или `~/.config/opencode/opencode.jsonc` (используйте тот файл, который есть у вас):
 
 ```json
+...
 "compaction": {
   "auto": false
 }
@@ -128,11 +128,10 @@ opencode
 
 5. Если после закрытия отправить ещё один запрос и контекст всё ещё выше порога, предупреждение появится снова после ответа.
 
-Плагин работает в интерактивном TUI (`opencode`), а не в `opencode run`.
-
 ## Как изменить порог 85% (пример для 90%)
 
-По умолчанию используется `0.85` (85%). Допустим, нужен порог `90%` — для этого нужно указать `threshold: 0.9`.
+По умолчанию используется `0.85` (85%).
+Допустим, вам нужен порог `90%` — для этого нужно указать `threshold: 0.9` в файле `~/.config/opencode/cli.json`.
 
 Важно: `options` в `opencode.json` / `opencode.jsonc` передаются серверной части плагина. Наш плагин — TUI-плагин, и его `context.options` берутся из `~/.config/opencode/cli.json` (секция `plugins`). Поэтому кастомный `threshold` нужно задавать именно в `cli.json`.
 
@@ -149,6 +148,7 @@ opencode
 Добавьте в `~/.config/opencode/cli.json`:
 
 ```json
+...
 "plugins": [
   {
     "package": "./plugins/context-limit-warning",
@@ -226,10 +226,8 @@ opencode
 Команда покажет toast с активным порогом и текущим заполнением контекста выбранной сессии. Для `threshold: 0.9` должно быть примерно так:
 
 ```text
-Активный порог: 90%. Использовано: 61.2% (612 000 / 1 000 000 токенов).
+Активный порог: 90%. Использовано: 11.2% (112 000 / 1 000 000 токенов).
 ```
-
-В самом предупреждении порог тоже выводится в тексте: `Порог: 90%.`
 
 Если `/context-limit` показывает `85%`, значит `threshold` из `cli.json` не подхватился: проверьте, что запись находится именно в `cli.json`, путь правильный, и выполнен `/reload`.
 
@@ -292,7 +290,6 @@ python3 -m json.tool ~/.config/opencode/opencode.json > /dev/null && echo OK
 rm -rf ~/.config/opencode/plugins/context-limit-warning
 ```
 
-И удалить строки подключение в cli.jsom и config.json.
-
+И удалить строки подключение внутри cli.json и config.json.
 
 После этого выполните `/reload` в TUI или перезапустите OpenCode. Настройка `compaction.auto: false` в конфиге при этом останется.
