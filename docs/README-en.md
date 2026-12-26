@@ -41,8 +41,11 @@ Create the `~/.config/opencode/plugins` directory if it does not exist, and copy
 
 ```sh
 mkdir -p ~/.config/opencode/plugins
-cp -a /path/to/context_limit_warning_plugin \
-  ~/.config/opencode/plugins/context-limit-warning
+```
+
+```sh
+git clone https://github.com/ned8800/OpenCode-context-limit-warning-plugin.git && cd OpenCode-context-limit-warning-plugin/
+cp -a ./context_limit_warning_plugin ~/.config/opencode/plugins/context-limit-warning
 ```
 
 Replace `/path/to/context_limit_warning_plugin` with the actual path to the plugin folder.
