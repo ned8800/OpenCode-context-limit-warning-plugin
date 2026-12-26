@@ -1,5 +1,7 @@
 # OpenCode Context Limit Warning Plugin
 
+> **English instruction:** see [docs/README-en.md](docs/README-en.md).
+
 TUI-плагин для OpenCode V2, который после завершения ответа LLM проверяет заполнение контекста текущей сессии и показывает постоянное предупреждение, если использовано **≥ 85%** контекстного окна.
 
 Предупреждение:
@@ -17,10 +19,16 @@ TUI-плагин для OpenCode V2, который после завершен�
 
 ```text
 context_limit_warning_plugin/
-├── package.json
-├── index.ts     # серверная часть-заглушка
-├── tui.tsx      # TUI-часть: проверка контекста + постоянное предупреждение
-└── README.md
+├── context_limit_warning_plugin/
+│   ├── package.json
+│   ├── index.ts     # серверная часть-заглушка
+│   └── tui.tsx      # TUI-часть: проверка контекста + постоянное предупреждение
+├── docs/
+│   ├── README-ru.md
+│   └── README-en.md
+├── README.md
+├── LICENSE
+└── .gitignore
 ```
 
 ## Установка
@@ -50,7 +58,6 @@ ls -la ~/.config/opencode/plugins/context-limit-warning
 ```text
 index.ts
 package.json
-README.md
 tui.tsx
 ```
 

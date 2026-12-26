@@ -9,8 +9,7 @@
   },
   "files": [
     "index.ts",
-    "tui.tsx",
-    "README.md"
+    "tui.tsx"
   ],
   "dependencies": {
     "@opencode/plugin": "latest"
