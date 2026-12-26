@@ -10,10 +10,23 @@ function resolveThreshold(value: unknown): number {
     : DEFAULT_THRESHOLD
 }
 
+function truncateSessionName(name: string): string {
+  const chars = Array.from(name)
+  if (chars.length <= 32) return name
+  return chars.slice(0, 29).join("") + "..."
+}
+
 export default Plugin.define({
   id: "context-limit-warning.tui",
   setup(context) {
     const threshold = resolveThreshold(context.options?.threshold)
+
+    const isSessionOpenInWindow = (sessionID: string) => {
+      const route = context.ui.router.current()
+      if (route?.type === "session" && route.sessionID === sessionID) return true
+      if (!context.ui.tabs.enabled()) return false
+      return context.ui.tabs.list().some((tab) => tab.sessionID === sessionID)
+    }
 
     const [state, update] = context.storage.memory("warning", {
       initial: { visible: false, message: "" },
@@ -38,6 +51,9 @@ export default Plugin.define({
 
       // Do not warn for child/subagent sessions.
       if (context.data.session.get(sessionID)?.parentID) return
+
+      // Show the warning only in TUI windows where this session is open.
+      if (!isSessionOpenInWindow(sessionID)) return
 
       inFlight.add(sessionID)
 
@@ -64,12 +80,15 @@ export default Plugin.define({
         const left = Math.max(0, limit - used)
 
         const thresholdPercent = Math.round(threshold * 100)
+        const sessionName = truncateSessionName(
+          context.data.session.get(sessionID)?.title || sessionID,
+        )
 
         show(
-          `Порог: ${thresholdPercent}%. ` +
-            `Использовано ${percent.toFixed(1)}% ` +
-            `(${used.toLocaleString()} / ${limit.toLocaleString()} токенов). ` +
-            `Свободно ~${left.toLocaleString()} токенов. ` +
+          `В сессии "${sessionName}":\n` +
+            `Порог: ${thresholdPercent}%. ` + `Использовано ${percent.toFixed(1)}% ` + `\n` +
+            `(${used.toLocaleString()} / ${limit.toLocaleString()} токенов). ` + '\n' +
+            `Свободно ~${left.toLocaleString()} токенов. ` + `\n` +
             `Запустите /compact или начните новую сессию.`,
         )
       } catch {
@@ -124,6 +143,9 @@ export default Plugin.define({
             }
 
             try {
+              const sessionName = truncateSessionName(
+                context.data.session.get(sessionID)?.title || sessionID,
+              )
               const result = await context.client.experimental.session.contextUsage({
                 sessionID,
               })
@@ -136,7 +158,10 @@ export default Plugin.define({
               if (!usage || !limit) {
                 context.ui.toast.show({
                   title: "Context limit warning",
-                  message: `Активный порог: ${thresholdText}. Не удалось определить лимит контекста модели.`,
+                  message:
+                    `В сессии "${sessionName}":\n` +
+                    `Активный порог: ${thresholdText}. ` +
+                    `Не удалось определить лимит контекста модели.`,
                   variant: "warning",
                   duration: 10000,
                 })
@@ -147,6 +172,7 @@ export default Plugin.define({
               context.ui.toast.show({
                 title: "Context limit warning",
                 message:
+                  `В сессии "${sessionName}":\n` +
                   `Активный порог: ${thresholdText}. ` +
                   `Использовано: ${percent.toFixed(1)}% ` +
                   `(${usage.estimatedTotal.toLocaleString()} / ${limit.toLocaleString()} токенов).`,
