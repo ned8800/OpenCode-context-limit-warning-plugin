@@ -18,11 +18,18 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
 
+      - name: Package plugin
+        run: |
+          ARCHIVE="${{ github.event.repository.name }}.zip"
+          rm -f "$ARCHIVE"
+          zip -r "$ARCHIVE" context_limit_warning_plugin
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: context_limit_warning_plugin-${{ env.VERSION }}
+          files: ${{ github.event.repository.name }}.zip
           body: |
                 # Release contents:
                 This release contains build of context limit warning plugin for OpenCode
