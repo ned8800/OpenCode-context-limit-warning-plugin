@@ -1,5 +1,6 @@
 import { Show } from "solid-js"
 import { Plugin } from "@opencode/plugin/tui"
+import { PLUGIN_VERSION } from "./version"
 
 const DEFAULT_THRESHOLD = 0.85
 
@@ -145,13 +146,16 @@ export default Plugin.define({
           slash: { name: "context-limit" },
           run: async () => {
             const thresholdText = `${Math.round(threshold * 100)}%`
+            const versionLine = `\nВерсия плагина: ${PLUGIN_VERSION}`
             const route = context.ui.router.current()
             const sessionID = route?.type === "session" ? route.sessionID : undefined
 
             if (!sessionID) {
               context.ui.toast.show({
                 title: "Context limit warning",
-                message: `Активный порог: ${thresholdText}. Откройте сессию, чтобы проверить её контекст.`,
+                message:
+                  `Активный порог: ${thresholdText}. ` +
+                  `Откройте сессию, чтобы проверить её контекст.${versionLine}`,
                 variant: "info",
                 duration: 10000,
               })
@@ -177,7 +181,7 @@ export default Plugin.define({
                   message:
                     `В сессии "${sessionName}":\n` +
                     `Активный порог: ${thresholdText}. ` +
-                    `Не удалось определить лимит контекста модели.`,
+                    `Не удалось определить лимит контекста модели.${versionLine}`,
                   variant: "warning",
                   duration: 10000,
                 })
@@ -191,14 +195,14 @@ export default Plugin.define({
                   `В сессии "${sessionName}":\n` +
                   `Активный порог: ${thresholdText}. ` +
                   `Использовано: ${percent.toFixed(1)}% ` +
-                  `(${usage.estimatedTotal.toLocaleString()} / ${limit.toLocaleString()} токенов).`,
+                  `(${usage.estimatedTotal.toLocaleString()} / ${limit.toLocaleString()} токенов).${versionLine}`,
                 variant: percent >= threshold * 100 ? "warning" : "info",
                 duration: 10000,
               })
             } catch (error) {
               context.ui.toast.show({
                 title: "Context limit warning",
-                message: `Не удалось получить контекст сессии: ${String(error)}`,
+                message: `Не удалось получить контекст сессии: ${String(error)}${versionLine}`,
                 variant: "error",
                 duration: 10000,
               })

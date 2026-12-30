@@ -1,6 +1,6 @@
 {
   "name": "opencode-context-limit-warning",
-  "version": "1.0.0",
+  "version": "0.2.2",
   "description": "OpenCode V2 TUI plugin that warns when a session uses 85% or more of its context window.",
   "type": "module",
   "exports": {
@@ -9,7 +9,8 @@
   },
   "files": [
     "index.ts",
-    "tui.tsx"
+    "tui.tsx",
+    "version.ts"
   ],
   "dependencies": {
     "@opencode/plugin": "latest"

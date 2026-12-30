@@ -114,6 +114,38 @@ opencode
 
 Не заменяйте весь файл конфигурации — добавьте поле `compaction` в существующий JSON, сохранив остальные настройки.
 
+## Быстрое обновление после новой версии
+
+1. Получите новую версию:
+   - из git-репозитория:
+     ```sh
+     cd /path/to/OpenCode-context-limit-warning-plugin
+     git pull
+     ```
+   - или скачайте zip-архив релиза со страницы GitHub Releases и распакуйте его.
+
+2. Скопируйте файлы плагина поверх установленной папки:
+   ```sh
+   mkdir -p ~/.config/opencode/plugins/context-limit-warning
+   cp -a /path/to/context_limit_warning_plugin/. \
+     ~/.config/opencode/plugins/context-limit-warning/
+   ```
+   Здесь `/path/to/context_limit_warning_plugin` — папка с `package.json`, `index.ts`, `tui.tsx` и `version.ts`. После `git pull` это папка `context_limit_warning_plugin` в корне репозитория, после распаковки zip — распакованная папка `context_limit_warning_plugin`.
+
+3. Перезапустите OpenCode: закройте TUI и запустите заново:
+   ```sh
+   opencode
+   ```
+
+4. Проверьте версию: в TUI выполните:
+   ```text
+   /context-limit
+   ```
+   Внизу уведомления должна отображаться версия, совпадающая с последним тегом релиза, например:
+   ```text
+   Версия плагина: v0.2.2
+   ```
+
 ## Как проверить, что предупреждение работает
 
 1. Запустите обычный полноэкранный TUI:

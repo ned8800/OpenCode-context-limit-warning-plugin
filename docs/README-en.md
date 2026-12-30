@@ -118,6 +118,38 @@ The plugin only warns and does not disable compaction itself. If you want OpenCo
 
 Do not replace the whole config file — add the `compaction` field to the existing JSON and keep all other settings.
 
+## Quick update after a new release
+
+1. Get the new version:
+   - from the git repository:
+     ```sh
+     cd /path/to/OpenCode-context-limit-warning-plugin
+     git pull
+     ```
+   - or download the release zip asset from GitHub Releases and extract it.
+
+2. Copy the plugin files over the installed folder:
+   ```sh
+   mkdir -p ~/.config/opencode/plugins/context-limit-warning
+   cp -a /path/to/context_limit_warning_plugin/. \
+     ~/.config/opencode/plugins/context-limit-warning/
+   ```
+   Here `/path/to/context_limit_warning_plugin` is the folder containing `package.json`, `index.ts`, `tui.tsx`, and `version.ts`. After `git pull` it is the `context_limit_warning_plugin` folder in the repository root; after extracting the zip it is the extracted `context_limit_warning_plugin` folder.
+
+3. Restart OpenCode: close the TUI and start it again:
+   ```sh
+   opencode
+   ```
+
+4. Check the version: in the TUI, run:
+   ```text
+   /context-limit
+   ```
+   The bottom of the notification should show the version matching the latest release tag, for example:
+   ```text
+   Версия плагина: v0.2.2
+   ```
+
 ## How to verify that the warning works
 
 1. Start the regular full-screen TUI:
