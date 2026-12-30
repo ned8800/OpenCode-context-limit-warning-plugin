@@ -131,7 +131,7 @@ Do not replace the whole config file — add the `compaction` field to the exist
 
    ```text
    Контекст сессии почти заполнен
-   Порог: 85%. Использовано ...% (... / ... токенов)...
+   Использовано ...%. | Порог: 85%.
    ```
 
 4. You can close it with:

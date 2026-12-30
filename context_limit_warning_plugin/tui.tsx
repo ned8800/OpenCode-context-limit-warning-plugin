@@ -28,8 +28,14 @@ export default Plugin.define({
       return context.ui.tabs.list().some((tab) => tab.sessionID === sessionID)
     }
 
-    const [state, update] = context.storage.memory("warning", {
-      initial: { visible: false, message: "" },
+    const [state, update] = context.storage.memory("warning-v2", {
+      initial: {
+        visible: false,
+        sessionLine: "",
+        usedLine: "",
+        thresholdLine: "",
+        details: "",
+      },
     })
 
     const dismiss = () =>
@@ -37,9 +43,17 @@ export default Plugin.define({
         draft.visible = false
       })
 
-    const show = (message: string) =>
+    const show = (content: {
+      sessionLine: string
+      usedLine: string
+      thresholdLine: string
+      details: string
+    }) =>
       update((draft) => {
-        draft.message = message
+        draft.sessionLine = content.sessionLine
+        draft.usedLine = content.usedLine
+        draft.thresholdLine = content.thresholdLine
+        draft.details = content.details
         draft.visible = true
       })
 
@@ -84,13 +98,15 @@ export default Plugin.define({
           context.data.session.get(sessionID)?.title || sessionID,
         )
 
-        show(
-          `В сессии "${sessionName}":\n` +
-            `Порог: ${thresholdPercent}%. ` + `Использовано ${percent.toFixed(1)}% ` + `\n` +
-            `(${used.toLocaleString()} / ${limit.toLocaleString()} токенов). ` + '\n' +
-            `Свободно ~${left.toLocaleString()} токенов. ` + `\n` +
+        show({
+          sessionLine: `В сессии "${sessionName}":`,
+          usedLine: `Использовано ${percent.toFixed(1)}%.`,
+          thresholdLine: `Порог: ${thresholdPercent}%.`,
+          details:
+            `(${used.toLocaleString()} / ${limit.toLocaleString()} токенов).\n` +
+            `Свободно ~${left.toLocaleString()} токенов.\n` +
             `Запустите /compact или начните новую сессию.`,
-        )
+        })
       } catch {
         // Ignore transient errors while reading context usage.
       } finally {
@@ -220,9 +236,18 @@ export default Plugin.define({
               </text>
             </box>
 
-            <text fg={context.theme.text.base} wrapMode="word">
-              {state.message}
-            </text>
+            <box flexDirection="column">
+              <text fg={context.theme.text.base} wrapMode="word">
+                {state.sessionLine}
+              </text>
+              <text fg={context.theme.text.base} wrapMode="word">
+                <b>{state.usedLine}</b>
+                {` | ${state.thresholdLine}`}
+              </text>
+              <text fg={context.theme.text.base} wrapMode="word">
+                {state.details}
+              </text>
+            </box>
           </box>
         </Show>
       ),
